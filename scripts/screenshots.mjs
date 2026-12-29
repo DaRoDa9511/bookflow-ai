@@ -109,6 +109,11 @@ if (publicOnly) {
       },
     );
     await page.waitForTimeout(2500);
+    const chat = await page.locator(".border-neutral-900").first().innerText();
+    if (/Disculpa, tuve|Sorry, I had a problem/.test(chat)) {
+      await context.close();
+      throw new Error("The bot was not available: run the script again in a few minutes.");
+    }
   }
   await page
     .locator(".border-neutral-900 .overflow-y-auto")

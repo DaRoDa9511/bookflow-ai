@@ -155,30 +155,59 @@ export function fromGeminiResponse(json: {
   };
 }
 
+/** Overload and rate-limit answers are usually gone in a moment: worth a retry. */
+const RETRYABLE = new Set([429, 500, 503]);
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error("aborted"));
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error("aborted"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export function geminiLlm(opts: {
   apiKey: string;
   model?: string;
   fetchImpl?: typeof fetch;
+  /** Pauses before each retry, in ms. */
+  retryDelays?: number[];
 }): LlmClient {
   const model = opts.model || DEFAULT_GEMINI_MODEL;
   const doFetch = opts.fetchImpl ?? fetch;
+  const retryDelays = opts.retryDelays ?? [700, 2000, 4000];
   return {
     async create(req: LlmRequest, signal?: AbortSignal): Promise<LlmResponse> {
-      const res = await doFetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          signal,
-          headers: { "Content-Type": "application/json", "x-goog-api-key": opts.apiKey },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: req.system }] },
-            contents: toGeminiContents(req.messages),
-            tools: toGeminiTools(req.tools),
-            toolConfig: { functionCallingConfig: { mode: "AUTO" } },
-            generationConfig: { maxOutputTokens: req.maxTokens, temperature: 0.3 },
-          }),
-        },
-      );
+      const call = () =>
+        doFetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            signal,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": opts.apiKey },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: req.system }] },
+              contents: toGeminiContents(req.messages),
+              tools: toGeminiTools(req.tools),
+              toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+              generationConfig: { maxOutputTokens: req.maxTokens, temperature: 0.3 },
+            }),
+          },
+        );
+      let res = await call();
+      for (const ms of retryDelays) {
+        if (!RETRYABLE.has(res.status)) break;
+        await res.body?.cancel().catch(() => undefined);
+        await wait(ms, signal);
+        res = await call();
+      }
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         const msg =

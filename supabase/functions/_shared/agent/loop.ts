@@ -29,7 +29,9 @@ export const MAX_TOOL_CALLS = 5;
 export const TURN_TIMEOUT_MS = 25_000;
 
 export const APOLOGY =
-  "Disculpa, tuve un problema para responderte 🙏 Ya avisé al equipo y una persona te contestará pronto.\n(Sorry, I had a problem answering. A team member will reply soon.)";
+  "Disculpa, tuve un problema para responderte 🙏 Ya avisé al equipo y una persona te contestará pronto.";
+export const APOLOGY_EN =
+  "Sorry, I had a problem answering 🙏 I've let the team know and someone will reply soon.";
 
 function textOf(content: ContentBlock[]): string {
   return content
@@ -82,7 +84,12 @@ export async function runAgentTurn(params: {
     } catch {
       /* best effort */
     }
-    return { reply: APOLOGY, toolCalls, handoff: true, error };
+    return {
+      reply: toolContext.lang === "en" ? APOLOGY_EN : APOLOGY,
+      toolCalls,
+      handoff: true,
+      error,
+    };
   };
 
   try {

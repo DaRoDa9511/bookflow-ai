@@ -105,6 +105,7 @@ describe("Gemini adapter", () => {
 
     const bad = geminiLlm({
       apiKey: "k",
+      retryDelays: [],
       fetchImpl: (async () =>
         new Response(JSON.stringify({ error: { message: "quota" } }), {
           status: 429,
@@ -118,5 +119,42 @@ describe("Gemini adapter", () => {
         maxTokens: 10,
       }),
     ).rejects.toThrow(/quota/);
+  });
+
+  it("retries when the model is overloaded, but not on a bad request", async () => {
+    const request = {
+      system: "s",
+      messages: [{ role: "user" as const, content: "x" }],
+      tools: [],
+      maxTokens: 10,
+    };
+    const reply = (status: number) =>
+      new Response(
+        JSON.stringify(
+          status === 200
+            ? { candidates: [{ content: { parts: [{ text: "ok" }] }, finishReason: "STOP" }] }
+            : { error: { message: `status ${status}` } },
+        ),
+        { status },
+      );
+    const queue = [503, 429, 200];
+    const busy = vi.fn(async () => reply(queue.shift()!));
+    const r = await geminiLlm({
+      apiKey: "k",
+      retryDelays: [1, 1, 1],
+      fetchImpl: busy as unknown as typeof fetch,
+    }).create(request);
+    expect(r.content[0]).toMatchObject({ text: "ok" });
+    expect(busy).toHaveBeenCalledTimes(3);
+
+    const invalid = vi.fn(async () => reply(400));
+    await expect(
+      geminiLlm({
+        apiKey: "k",
+        retryDelays: [1],
+        fetchImpl: invalid as unknown as typeof fetch,
+      }).create(request),
+    ).rejects.toThrow(/status 400/);
+    expect(invalid).toHaveBeenCalledTimes(1);
   });
 });

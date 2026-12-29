@@ -26,7 +26,7 @@ The platform is multi-tenant: owners apply, a super admin approves, and a 4-step
 - **Backend:** Supabase: Postgres with row-level security, Auth (email + phone OTP), Realtime, Storage, Edge Functions (Deno), pg_cron + pg_net.
 - **AI:** LLM with tool use (10 tools, Zod-validated) behind a provider interface: Google Gemini (free tier) for the public demo, Claude as a drop-in alternative.
 - **Messaging:** WhatsApp Cloud API behind a provider interface, plus a built-in simulator.
-- **Quality:** Vitest (65 tests), PGlite, Playwright, ESLint, Prettier, GitHub Actions.
+- **Quality:** Vitest (66 tests), PGlite, Playwright, ESLint, Prettier, GitHub Actions.
 
 ## Key technical decisions
 
@@ -45,7 +45,7 @@ The platform is multi-tenant: owners apply, a super admin approves, and a 4-step
 ## Results
 
 - End-to-end booking flow (message → availability → confirmation → calendar) with live updates.
-- 65 automated tests: availability edge cases (DST, buffers, split shifts), RLS isolation, booking RPCs, agent scenarios with mocked Claude, reminders and WhatsApp signature verification.
+- 66 automated tests: availability edge cases (DST, buffers, split shifts), RLS isolation, booking RPCs, agent scenarios with mocked Claude, reminders and WhatsApp signature verification.
 - Multi-tenant onboarding without touching the database: apply → approve → configure → share QR.
 - Bilingual (ES/EN), responsive from 360 px, light and dark themes.
 

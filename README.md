@@ -104,7 +104,7 @@ supabase secrets set ANTHROPIC_API_KEY=... CRON_SECRET=... APP_URL=...
 Quality:
 
 ```bash
-npm run lint && npm run typecheck && npm test   # 65 tests: availability, agent (Claude mocked), RLS, reminders, providers
+npm run lint && npm run typecheck && npm test   # 66 tests: availability, agent (Claude mocked), RLS, reminders, providers
 E2E_BASE_URL=https://... E2E_PASSWORD=... npm run e2e
 ```
 
