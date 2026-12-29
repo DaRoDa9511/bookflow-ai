@@ -61,6 +61,14 @@ function scripted(steps: Step[]): LlmClient & { requests: LlmRequest[] } {
   };
 }
 
+/** Previous turn: the bot proposes one time, so the next message counts as a confirmation. */
+async function propose(from: string, text: string) {
+  await handleInbound(
+    { channel: "simulator", from, text },
+    { store, llm: scripted([() => say("Corte clásico a las 10:00. ¿Confirmo?")]), provider },
+  );
+}
+
 const phone = (n: number) => `+57310000${String(n).padStart(4, "0")}`;
 
 async function bookingsOf(p: string) {
@@ -141,8 +149,9 @@ describe("AI agent (Claude mocked) on the real schema", () => {
         return say(`¡Listo Laura! Tu corte quedó para el ${r.local_time}.`);
       },
     ]);
+    await propose(phone(2), "Hola DONPEPE quiero un corte");
     const res = await handleInbound(
-      { channel: "simulator", from: phone(2), text: "Hola DONPEPE quiero un corte" },
+      { channel: "simulator", from: phone(2), text: "Sí, confirmo" },
       { store, llm, provider },
     );
     expect(res.reply).toMatch(/Listo Laura/);
@@ -299,12 +308,86 @@ describe("AI agent (Claude mocked) on the real schema", () => {
       }
       return res;
     };
+    await propose(phone(3), "DONPEPE corte con Andrés");
     const res = await handleInbound(
-      { channel: "simulator", from: phone(3), text: "DONPEPE corte con Andrés" },
+      { channel: "simulator", from: phone(3), text: "Sí" },
       { store, llm, provider },
     );
     expect(res.reply).toMatch(/ocupar/);
     expect(await bookingsOf(phone(3))).toHaveLength(0);
+  });
+
+  it("answers in English, asks before booking and never reports the customer's own slot as taken", async () => {
+    const day = weekdayAhead(6);
+    let slot = { start: "", staff_id: "", local_time: "" };
+    const book = () =>
+      toolUse("create_booking", {
+        service_id: IDS.corte,
+        staff_id: slot.staff_id,
+        start: slot.start,
+        customer_name: "Alex Morgan",
+      });
+    const turn = (text: string, steps: Step[]) => {
+      const llm = scripted(steps);
+      return handleInbound(
+        { channel: "simulator", from: phone(20), text },
+        { store, llm, provider },
+      ).then((r) => ({ r, llm }));
+    };
+
+    const first = await turn("Hi DONPEPE! I'd like a haircut", [
+      () =>
+        toolUse("find_available_slots", {
+          service_id: IDS.corte,
+          staff_id: null,
+          date_from: day,
+          date_to: null,
+          preferred_time: "afternoon",
+        }),
+      (req) => {
+        slot = lastResult<{ slots: (typeof slot)[] }>(req).slots[0];
+        expect(slot.local_time).toMatch(/day, .*(AM|PM)/);
+        return say("I have:\n• 2:00 PM\n• 3:00 PM\n• 4:00 PM");
+      },
+    ]);
+    expect(first.llm.requests[0].system).toContain("writing in English");
+
+    // Choosing an option is not a confirmation: nothing is booked yet.
+    await turn("The first time works. My name is Alex Morgan", [
+      book,
+      (req) => {
+        expect(lastResult<{ error: string }>(req).error).toBe("confirmation_required");
+        return say("Classic cut at 2:00 PM. Shall I confirm?");
+      },
+    ]);
+    expect(await bookingsOf(phone(20))).toHaveLength(0);
+
+    await turn("Yes, please confirm it", [book, () => say("Booked for 2:00 PM!")]);
+    await turn("Yes", [
+      book,
+      (req) => {
+        expect(lastResult<{ status: string }>(req).status).toBe("already_booked");
+        return say("You're all set.");
+      },
+    ]);
+    expect(await bookingsOf(phone(20))).toHaveLength(1);
+  });
+
+  it("joins text split across several parts without breaking words", async () => {
+    const llm = scripted([
+      () => ({
+        stop_reason: "end_turn",
+        content: [
+          { type: "text", text: "¡Te agend" },
+          { type: "text", text: "é un corte!" },
+        ],
+      }),
+    ]);
+    const r = await handleInbound(
+      { channel: "simulator", from: phone(21), text: "Hola DONPEPE" },
+      { store, llm, provider },
+    );
+    expect(r.reply).toBe("¡Te agendé un corte!");
   });
 
   it("stops after 5 tool calls in one turn", async () => {

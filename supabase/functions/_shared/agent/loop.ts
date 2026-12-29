@@ -35,7 +35,7 @@ function textOf(content: ContentBlock[]): string {
   return content
     .filter((b): b is { type: "text"; text: string } => b.type === "text")
     .map((b) => b.text)
-    .join("\n")
+    .join("") // providers may split one sentence into several text parts
     .trim();
 }
 

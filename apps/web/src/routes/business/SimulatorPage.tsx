@@ -102,7 +102,6 @@ export default function SimulatorPage() {
     t("simulator.s2"),
     t("simulator.s3"),
     t("simulator.s4"),
-    "Hi! I'd like to book an appointment for tomorrow afternoon",
   ];
 
   return (

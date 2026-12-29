@@ -16,7 +16,8 @@
     "typecheck": "tsc -p apps/web/tsconfig.json --noEmit && tsc -p supabase/functions/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.11.0",

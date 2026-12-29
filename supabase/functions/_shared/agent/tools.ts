@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { computeSlotsForRange, pickSuggestions } from "../availability.ts";
 import { addDays, formatInZone, localDate } from "../time.ts";
+import type { Lang } from "./language.ts";
 import { openingHours } from "./prompt.ts";
 import type { SqlStore } from "./store.ts";
 import { AgentError, type BusinessContext, type ToolDefinition } from "./types.ts";
@@ -149,6 +150,9 @@ export interface ToolContext {
   phone: string;
   conversationId: string;
   now: Date;
+  lang?: Lang;
+  /** The customer is answering a proposal for one specific time (see isConfirmed). */
+  confirmed?: boolean;
   /** Set to true when the conversation was handed off during this turn. */
   handoff?: boolean;
 }
@@ -178,7 +182,7 @@ export async function executeTool(
   const b = ctx.business;
   const tz = b.timezone;
   const fmt = (isoStr: string) =>
-    formatInZone(isoStr, tz, "es", {
+    formatInZone(isoStr, tz, tc.lang === "en" ? "en-US" : "es", {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -197,7 +201,7 @@ export async function executeTool(
         timezone: tz,
         booking_code: b.booking_code,
         cancellation_hours: b.cancellation_hours,
-        opening_hours: ctx.hours.length ? openingHours(ctx) : "not configured",
+        opening_hours: ctx.hours.length ? openingHours(ctx, tc.lang) : "not configured",
         knowledge_base: ctx.knowledge,
       };
 
@@ -267,11 +271,25 @@ export async function executeTool(
 
     case "create_booking": {
       const i = input as z.infer<(typeof TOOL_SCHEMAS)["create_booking"]>;
+      const start = new Date(i.start).toISOString();
+      // The model may repeat the call after the customer says "yes": don't report their own slot as taken.
+      const own = (await store.customerBookings(b.id, tc.phone)).find((x) => x.starts_at === start);
+      if (own) {
+        return {
+          status: "already_booked",
+          booking_id: own.id,
+          service: own.service_name,
+          staff: own.staff_name,
+          local_time: fmt(own.starts_at),
+          note: "This customer already has this appointment. Tell them it is confirmed.",
+        };
+      }
+      if (!tc.confirmed) throw new AgentError("confirmation_required");
       const r = await store.createBooking({
         slug: b.slug,
         serviceId: i.service_id,
         staffId: i.staff_id,
-        start: new Date(i.start).toISOString(),
+        start,
         name: i.customer_name,
         phone: tc.phone,
       });
@@ -361,6 +379,8 @@ function cmp(a: string, b: string): number {
 export const TOOL_ERROR_HINTS: Record<string, string> = {
   slot_taken:
     "That time was just taken by someone else. Offer other times from find_available_slots.",
+  confirmation_required:
+    "Not booked yet. Send one short summary (service, professional, day and that single time) and ask the customer to confirm. Call create_booking after they say yes.",
   too_soon: "Appointments must be at least 1 hour from now.",
   outside_working_hours: "That time is outside working hours for that professional.",
   time_off: "The business or professional is off at that time.",

@@ -1,6 +1,7 @@
 // Orchestrates one inbound message: idempotency → rate limit → identify the
 // business → persist → run the agent → persist tool calls and reply → send.
 import type { MessagingProvider } from "../messaging/provider.ts";
+import { detectLanguage, isConfirmed } from "./language.ts";
 import { runAgentTurn, type ToolCallRecord } from "./loop.ts";
 import { buildSystemPrompt } from "./prompt.ts";
 import type { SqlStore } from "./store.ts";
@@ -28,8 +29,7 @@ export interface InboundResult {
 
 const CODE_RE = /\b([A-Za-z0-9]{4,12})\b/g;
 
-const looksEnglish = (t: string) =>
-  /\b(hi|hello|hey|book|booking|appointment|please|thanks|cancel|when)\b/i.test(t);
+const looksEnglish = (t: string) => detectLanguage([t]) === "en";
 
 async function detectCode(store: SqlStore, text: string) {
   for (const m of [...text.matchAll(CODE_RE)].slice(0, 12)) {
@@ -141,12 +141,24 @@ export async function handleInbound(
   const customerName = conversation.customer_id
     ? await store.customerName(conversation.customer_id)
     : null;
+  const lang = detectLanguage([
+    text,
+    ...history
+      .filter((m) => m.role === "user")
+      .map((m) => m.content)
+      .reverse(),
+  ]);
   const toolContext = {
     store,
     ctx,
     phone: input.from,
     conversationId: conversation.id,
     now: now(),
+    lang,
+    confirmed: isConfirmed(
+      history.filter((m) => m.role === "assistant").at(-1)?.content ?? null,
+      text,
+    ),
   };
   const turn = await runAgentTurn({
     llm,
@@ -154,6 +166,7 @@ export async function handleInbound(
       now: toolContext.now,
       customerName,
       customerPhone: input.from,
+      lang,
     }),
     history,
     userText: text,

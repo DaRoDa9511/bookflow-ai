@@ -259,7 +259,7 @@ export const es = {
     openWhatsApp: "Abrir en WhatsApp",
     viewPublic: "Ver página pública",
     noNumber:
-      "Configura VITE_WHATSAPP_NUMBER para incluir el número de la plataforma en el enlace.",
+      "El número de WhatsApp aún no está conectado: el enlace abre WhatsApp para que el cliente elija el contacto.",
   },
   nav: {
     dashboard: "Inicio",
@@ -469,7 +469,7 @@ export const es = {
     phoneLabel: "Teléfono simulado",
     newCustomer: "Nuevo cliente",
     howItWorks:
-      "Cada mensaje pasa por la Edge Function simulator-message → agente de IA (Gemini o Claude) → herramientas → base de datos. Con MESSAGING_PROVIDER=whatsapp el mismo flujo responde en WhatsApp.",
+      "Es el mismo asistente que responderá por WhatsApp. Las citas que agendes aquí aparecen en tu agenda.",
     error: "El bot no pudo responder",
   },
   inbox: {

@@ -258,7 +258,8 @@ export const en: typeof es = {
     publicPage: "Web booking page",
     openWhatsApp: "Open in WhatsApp",
     viewPublic: "View public page",
-    noNumber: "Set VITE_WHATSAPP_NUMBER to include the platform number in the link.",
+    noNumber:
+      "The WhatsApp number isn't connected yet: the link opens WhatsApp so the customer picks the contact.",
   },
   nav: {
     dashboard: "Home",
@@ -460,15 +461,15 @@ export const en: typeof es = {
     send: "Send",
     tryTitle: "Try these conversations",
     tryHint: "The bot checks real availability, books, reschedules and cancels.",
-    s1: "Hola {{code}}, quiero un corte para mañana en la tarde",
-    s2: "¿Dónde quedan y tienen parqueadero?",
-    s3: "Quiero cambiar mi cita para otro día",
-    s4: "Necesito cancelar mi cita",
+    s1: "Hi {{code}}, I'd like an appointment tomorrow afternoon",
+    s2: "Where are you, and is there parking?",
+    s3: "I want to move my appointment to another day",
+    s4: "I need to cancel my appointment",
     showTools: "Show tools used",
     phoneLabel: "Simulated phone",
     newCustomer: "New customer",
     howItWorks:
-      "Each message goes through the simulator-message Edge Function → AI agent (Gemini or Claude) → tools → database. With MESSAGING_PROVIDER=whatsapp the same flow replies on WhatsApp.",
+      "This is the same assistant that will answer on WhatsApp. Appointments booked here appear in your calendar.",
     error: "The bot couldn't reply",
   },
   inbox: {
