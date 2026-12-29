@@ -3,16 +3,21 @@
 **Multi-business booking SaaS with an AI agent that takes appointments 24/7 on WhatsApp.**
 Barbershops, salons, clinics and spas get a WhatsApp assistant that answers questions, checks real availability, books, reminds and reschedules appointments, plus a dashboard with a live calendar.
 
-> Portfolio project · React + TypeScript + Supabase + Claude
+> Portfolio project · React + TypeScript + Supabase + LLM tool use (Gemini / Claude)
 
-<!-- Screenshots / GIF: add docs/screenshots/*.png and docs/screenshots/whatsapp-flow.gif -->
+![AI agent booking an appointment in the WhatsApp simulator](docs/screenshots/whatsapp-agent.png)
 
-|                         |                                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------- |
-| **Live demo**           | https://bookflow-ai-sepia.vercel.app                                                                |
-| **Demo accounts**       | `admin@bookflow.demo` (super admin) · `owner@donpepe.demo` (owner) · `barbero@donpepe.demo` (staff) |
-| **Demo password**       | `BookFlow2026!` (demo data only)                                                                    |
-| **Try it in 2 minutes** | Sign in as the owner → **Simulator** → "Hola DONPEPE, quiero un corte mañana" → open **Calendar**   |
+|                                               |                                                        |
+| --------------------------------------------- | ------------------------------------------------------ |
+| ![Dashboard](docs/screenshots/dashboard.png)  | ![Calendar](docs/screenshots/calendar.png)             |
+| ![Landing page](docs/screenshots/landing.png) | ![Public booking](docs/screenshots/public-booking.png) |
+
+|                         |                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| **Live demo**           | https://bookflow-ai-sepia.vercel.app                                                              |
+| **Demo accounts**       | `owner@donpepe.demo` (owner) · `barbero@donpepe.demo` (staff)                                     |
+| **Demo password**       | `BookFlow2026!` (demo data only)                                                                  |
+| **Try it in 2 minutes** | Sign in as the owner → **Simulator** → "Hola DONPEPE, quiero un corte mañana" → open **Calendar** |
 
 ## Features
 
@@ -99,7 +104,7 @@ supabase secrets set ANTHROPIC_API_KEY=... CRON_SECRET=... APP_URL=...
 Quality:
 
 ```bash
-npm run lint && npm run typecheck && npm test   # 55 tests: availability, agent (Claude mocked), RLS, reminders, providers
+npm run lint && npm run typecheck && npm test   # 65 tests: availability, agent (Claude mocked), RLS, reminders, providers
 E2E_BASE_URL=https://... E2E_PASSWORD=... npm run e2e
 ```
 
